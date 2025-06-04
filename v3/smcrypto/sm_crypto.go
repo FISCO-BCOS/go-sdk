@@ -24,8 +24,16 @@ func SM2PubBytes(pub *ecdsa.PublicKey) []byte {
 		return nil
 	}
 	pubBytes := make([]byte, publicKeyLength)
-	copy(pubBytes[:], pub.X.Bytes())
-	copy(pubBytes[publicKeyLength/2:], pub.Y.Bytes())
+	// 确保X坐标长度固定，不足时在前端补0
+	xBytes := pub.X.Bytes()
+	copy(pubBytes[:publicKeyLength/2-(len(xBytes))], make([]byte, publicKeyLength/2-len(xBytes)))
+	copy(pubBytes[publicKeyLength/2-len(xBytes):publicKeyLength/2], xBytes)
+
+	// 确保Y坐标长度固定，不足时在前端补0
+	yBytes := pub.Y.Bytes()
+	copy(pubBytes[publicKeyLength/2:publicKeyLength-(len(yBytes))], make([]byte, publicKeyLength/2-len(yBytes)))
+	copy(pubBytes[publicKeyLength-len(yBytes):], yBytes)
+
 	return pubBytes
 }
 
