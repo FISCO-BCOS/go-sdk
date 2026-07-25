@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/FISCO-BCOS/go-sdk/v3/client"
 
@@ -15,6 +16,9 @@ import (
 	// "github.com/FISCO-BCOS/go-sdk/v3/precompiled"
 	"github.com/ethereum/go-ethereum/common"
 )
+
+// blockAdvancerAddress is an independent account used to produce the next block.
+const blockAdvancerAddress = "0x1000000000000000000000000000000000000001"
 
 const (
 	accountAddress_string       = "0xfe5625acd8b8effbf87ef65f9ed9ddc3390114f5" //治理委员，contractAddress的管理员
@@ -94,6 +98,35 @@ func TestGetAccountStatus(t *testing.T) {
 	t.Logf("ret0: %v\n", ret0)
 }
 
+func advanceToNextBlock(t *testing.T) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	initialBlock, err := service.client.GetBlockNumber(ctx)
+	if err != nil {
+		t.Fatalf("get initial block number: %v", err)
+	}
+	// FISCO BCOS does not produce empty blocks. Advance the chain with an
+	// unrelated account so the update under test becomes visible.
+	ret, err := service.SetAccountStatus(common.HexToAddress(blockAdvancerAddress), 0)
+	if err != nil {
+		t.Fatalf("advance block: %v", err)
+	}
+	if ret != 0 {
+		t.Fatalf("advance block returned %d, want 0", ret)
+	}
+
+	currentBlock, err := service.client.GetBlockNumber(ctx)
+	if err != nil {
+		t.Fatalf("get current block number: %v", err)
+	}
+	if currentBlock <= initialBlock {
+		t.Fatalf("advance block: block number is still %d", currentBlock)
+	}
+}
+
 /**
  * *************************************************
  * 治理委员账号专用接口
@@ -111,7 +144,11 @@ func TestSetAccountStatus(t *testing.T) {
 		t.Fatalf("TestSetAccountStatus failed, the ret0 \"%v\" is inconsistent with \"0\"", ret0)
 	}
 
+	advanceToNextBlock(t)
 	tempStatus, err := service.GetAccountStatus(address_common)
+	if err != nil {
+		t.Fatalf("TestSetAccountStatus failed: %v", err)
+	}
 	if tempStatus != status {
 		t.Fatalf("TestSetAccountStatus failed, the tempStatus \"%v\" is inconsistent with the status \"%v\"", tempStatus, status)
 	}
