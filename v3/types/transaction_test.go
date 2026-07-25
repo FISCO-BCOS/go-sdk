@@ -93,3 +93,20 @@ func TestUnmarshalTransactionDataDeploy(t *testing.T) {
 	checkTransaction(DEPLOY_HELLOWORLD_TX_DATA_GM, DEPLOY_HELLOWORLD_TX_GM, true, t)
 	checkTransaction(HELLOWORLD_SET_TX_DATA_GM, HELLOWORLD_SET_TX_GM, true, t)
 }
+
+func TestTransactionWriteToOmitsNilDataHash(t *testing.T) {
+	tx := &Transaction{}
+	buf := codec.NewBuffer()
+
+	if err := tx.WriteTo(buf); err != nil {
+		t.Fatalf("write transaction: %v", err)
+	}
+
+	var decoded Transaction
+	if err := decoded.ReadFrom(codec.NewReader(buf.ToBytes())); err != nil {
+		t.Fatalf("read transaction: %v", err)
+	}
+	if decoded.DataHash != nil {
+		t.Fatalf("DataHash = %s, want nil", decoded.DataHash)
+	}
+}

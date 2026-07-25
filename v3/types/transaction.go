@@ -762,7 +762,7 @@ func (st *Transaction) WriteTo(buf *codec.Buffer) (err error) {
 		return err
 	}
 
-	if len(st.DataHash) > 0 {
+	if st.DataHash != nil {
 		err = buf.WriteHead(codec.SimpleList, 2)
 		if err != nil {
 			return err
