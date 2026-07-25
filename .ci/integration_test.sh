@@ -7,6 +7,7 @@ chain_version="v3.12.2"
 start_time=15
 macOS=
 ldflags="-ldflags=\"-r /usr/local/lib/\""
+toolchain_ldflags=
 check_amop=
 GOPATH_BIN=$(go env GOPATH)/bin
 SHELL_FOLDER=$(
@@ -44,7 +45,8 @@ execute_cmd() {
 check_env(){
     if [ "$(uname)" == "Darwin" ];then
         # export PATH="/usr/local/opt/openssl/bin:$PATH"
-        ldflags="-ldflags=\"-r /usr/local/lib/\""
+        ldflags="-ldflags=\"-linkmode=external -r /usr/local/lib/\""
+        toolchain_ldflags="-ldflags=\"-linkmode=external\""
         macOS="macOS"
     fi
     openssl version
@@ -57,10 +59,10 @@ compile_and_ut()
 {
     export GO111MODULE="on"
     # execute_cmd "go get github.com/sirupsen/logrus@v1.8.1"
-    execute_cmd "go build ./cmd/console.go"
+    execute_cmd "go build ${toolchain_ldflags} ./cmd/console.go"
     pwd
-    execute_cmd "go build -o abigen ./cmd/abigen/main.go"
-    execute_cmd "go test -v ./smcrypto"
+    execute_cmd "go build ${toolchain_ldflags} -o abigen ./cmd/abigen/main.go"
+    execute_cmd "go test ${toolchain_ldflags} -v ./smcrypto"
 }
 
 generate_main_gm() {
